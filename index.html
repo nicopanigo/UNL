@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estadísticas del equipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vestuario después del partido, directo, sin vueltas.
+   IDEA: la planilla oficial + el tablero del estadio.
+   PICTURE: tablero negro con el récord y la curva de puntos a favor/en contra partido a partido.
+   COLOUR and TYPE: naranja pelota dominante, negro tablero, blanco piso; Big Shoulders Display + Barlow.
+   LAYOUT: banda naranja con pestañas, tablero arriba, después tarjetas de virtudes/falencias y tablas de planilla. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#081419);--ink:light-dark(#10212a,#eaf3f5);--mute:light-dark(#5a6b73,#93a8b0);
+--line:light-dark(#dfe7ea,#1f3540);--panel:light-dark(#f2f7f8,#0f1f26);--or:light-dark(#0b8295,#3cb4cc);--or2:light-dark(#dcf1f5,#0d3440);--onbrand:light-dark(#fff,#04161c);--grad:linear-gradient(100deg,#0b8295,#245b72);
+--board:#0c2530;--good:light-dark(#17824a,#4cc47f);--bad:light-dark(#cf2f2a,#ff6b63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px);text-wrap:balance}h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:14px}h3{font-size:22px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--grad);color:#fff;padding-bottom:0}
+header p{margin:6px 0 0;font-weight:500}
+nav{display:flex;gap:4px;margin-top:22px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;font-weight:700;padding:12px 16px;border-radius:10px 10px 0 0;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}header :focus-visible{outline-color:#fff!important}
+.src{display:inline-block;margin-top:10px;font-size:14px;background:rgba(0,0,0,.3);color:#fff;padding:3px 10px;border-radius:99px}
+.board{background:var(--board);color:#fff;border-radius:18px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px}
+.board .num{font-size:clamp(44px,7vw,76px);font-variant-numeric:tabular-nums}
+.board small{color:#b9afa6;font-size:14px;display:block}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin-top:20px}
+.kpis .num{font-size:34px}
+.dots{display:flex;gap:6px;margin-top:8px}.dots span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+.w{background:#3cb4cc;color:#04161c}.l{background:#2a4550;color:#fff}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:14px;color:#cfc6bd;flex-wrap:wrap}.legend i{display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--panel);border-radius:16px;padding:20px}
+.card ul{list-style:none;margin:0;padding:0}.card li{padding:10px 0;border-top:1px solid var(--line)}.card li:first-child{border-top:0}
+.tag{font-weight:700;font-size:14px;padding:2px 10px;border-radius:99px;display:inline-block;margin-bottom:10px}
+.tg{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}.tb{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.mute{color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--mute);font-weight:600}
+.up{color:var(--good);font-weight:700}.dn{color:var(--bad);font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.out{opacity:.6}
+.ficha{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.dorsal{font-size:clamp(70px,10vw,110px);color:var(--or);line-height:.85}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.stats div{background:var(--panel);border-radius:12px;padding:10px 12px}.stats .num{font-size:30px}
+.radar{position:relative;aspect-ratio:1/1;max-width:520px;width:100%;margin:0 auto}.radar svg{width:100%;height:100%}
+.toggle{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 9em minmax(0,1fr);align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.cmp .lab{text-align:center;font-size:14px;color:var(--mute)}.bar{height:26px;border-radius:6px;display:flex;align-items:center;padding:0 8px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp .a{display:flex;justify-content:flex-end}.cmp .a .bar{background:var(--or);color:var(--onbrand);justify-content:flex-start}.cmp .b .bar{background:var(--ink);color:var(--bg);justify-content:flex-end}
+.bar.win{outline:3px solid var(--good);outline-offset:1px}
+.lead{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.lead ol{margin:8px 0 0;padding:0;list-style:none;counter-reset:n}.lead li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);counter-increment:n}
+.lead li::before{content:counter(n);width:1.6em;color:var(--mute);font-weight:700}.lead li span:first-of-type{flex:1}
+.lead li:first-child{font-weight:700}.lead li:first-child::before{color:var(--or)}
+.game{border-top:1px solid var(--line)}.game summary{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 4px;cursor:pointer;list-style:none;min-height:44px}
+.game summary::-webkit-details-marker{display:none}.res{font-family:"Big Shoulders Display";font-weight:800;font-size:26px;font-variant-numeric:tabular-nums}
+.note{background:var(--or2);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}
+.scroll{overflow-x:auto}pre{overflow-x:auto;background:var(--panel);padding:12px;border-radius:10px;font-size:13px}
+footer{border-top:1px solid var(--line)}details.setup summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+section[hidden]{display:none}
+.brand{display:flex;gap:18px;align-items:center}.brand img{width:clamp(64px,9vw,96px);height:auto;aspect-ratio:1;border-radius:50%;background:#fff;flex:none;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:20px}.fg{display:flex;flex-wrap:wrap;gap:6px}
+header button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.45);font-weight:600}
+header button[aria-pressed=true]{background:#fff;color:#0c2530;border-color:#fff}header button:disabled{opacity:.45;cursor:not-allowed}
+.empty{text-align:center;padding:60px 16px}
+.po{fill:rgba(255,255,255,.06)}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.big3 .card{border-top:6px solid var(--c)}.big3 p{font-size:19px;line-height:1.35;margin:6px 0 0;font-weight:500}.big3 .k{font-size:14px;font-weight:700;color:var(--c)}
+.facs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.fac p{margin:4px 0 12px;font-size:14px;color:var(--mute)}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.duo small{display:block;font-size:13px;color:var(--mute)}.duo .num{font-size:38px}
+.duo .me{color:var(--or)}.tn{background:color-mix(in srgb,var(--mute) 18%,transparent);color:var(--mute)}
+.sec{margin-top:44px}.sec>p.mute{margin-top:-8px}
+.rk{display:grid;grid-template-columns:11em minmax(0,1fr) 4.5em;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rk strong{display:block}.rk .v{font-size:14px;color:var(--mute)}.strip{position:relative;height:30px}
+.strip::before{content:"";position:absolute;left:0;right:0;top:14px;height:2px;background:var(--line)}
+.strip i{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--mute);opacity:.55}
+.strip i.us{top:4px;width:22px;height:22px;margin-left:-11px;background:var(--or);opacity:1;border:3px solid var(--bg)}
+.pos{text-align:right;font-family:"Big Shoulders Display";font-weight:800;font-size:28px;white-space:nowrap}.pos small{font-family:Barlow;font-size:13px;font-weight:500;color:var(--mute)}
+.axis{display:grid;grid-template-columns:11em minmax(0,1fr) 4.5em;gap:14px;font-size:13px;color:var(--mute)}.axis span:nth-child(2){display:flex;justify-content:space-between}
+@media(max-width:1000px){.facs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.big3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.facs{grid-template-columns:minmax(0,1fr)}.rk,.axis{grid-template-columns:7.5em minmax(0,1fr) 3.6em;gap:8px}.pos{font-size:22px}}
+@media(max-width:820px){.board,.ficha,.grid2{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.cmp{grid-template-columns:minmax(0,1fr) 6.5em minmax(0,1fr)}.cmp .lab{font-size:12px}.game summary{grid-template-columns:4.5em minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:no-preference){.bar{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="brand"><img id="logo" alt="Logo del equipo" hidden><div><h1 id="teamName">Estadísticas del equipo</h1>
+  <p id="subtitle">Todo lo que cargó la planilla en nuestros partidos.</p></div></div>
+  <div class="filters"><div class="fg" id="fTorneo" role="group" aria-label="Torneo"></div><div class="fg" id="fFase" role="group" aria-label="Fase"></div></div>
+  <span class="src" id="src">Cargando…</span>
+  <nav id="nav">
+   <a href="#equipo">Resumen</a><a href="#rivales">Vs. rivales y liga</a><a href="#jugadores">Jugadores</a><a href="#comparar">Comparar</a><a href="#lideres">Líderes</a><a href="#partidos">Partidos</a>
+  </nav>
+ </div>
+</header>
+<main>
+ <div class="band empty" id="empty" hidden><h2>No hay partidos para este filtro</h2><p class="mute">Probá con otro torneo o con “Todo” en la fase.</p></div>
+ <section id="v-equipo" class="band"><div class="wrap">
+  <div class="board">
+   <div>
+    <small>Récord</small><div class="num" id="record">–</div>
+    <div class="dots" id="last5"></div>
+    <div class="kpis" id="kpis"></div>
+   </div>
+   <div>
+    <div class="legend"><span><i style="background:#3cb4cc"></i>Puntos a favor</span><span><i style="background:#8c827a"></i>Puntos en contra</span><span>● punto lleno = ganado</span></div>
+    <div class="fig" id="lineFig"><svg id="lineSvg" role="img" aria-label="Puntos a favor y en contra por partido"></svg></div>
+   </div>
+  </div>
+  <div class="big3" id="big3"></div>
+  <div class="sec" id="facSec">
+   <h2>Los 4 factores que deciden un partido</h2>
+   <p class="mute">Nosotros contra lo que hicieron los rivales en esos mismos partidos. Quien gana 3 de estos 4, casi siempre gana el partido.</p>
+   <div class="facs" id="facs"></div>
+  </div>
+  <h2 class="sec">Más en detalle</h2>
+  <div class="grid2">
+   <div class="card"><span class="tag tg">Virtudes</span><ul id="tGood"></ul></div>
+   <div class="card"><span class="tag tb">Falencias</span><ul id="tBad"></ul></div>
+  </div>
+  <h2 style="margin-top:36px">Cuando ganamos vs. cuando perdemos</h2>
+  <p class="mute" style="margin-top:-6px">Promedios del equipo por partido. La última columna muestra qué cambia entre un resultado y otro.</p>
+  <div class="scroll"><table id="wl"></table></div>
+ </div></section>
+
+ <section id="v-rivales" class="band" hidden><div class="wrap">
+  <h2>Dónde estamos en la liga</h2>
+  <p class="mute" style="margin-top:-6px">Cada punto gris es un equipo; el celeste somos nosotros. Más a la derecha es mejor. Ordenado de lo que mejor hacemos a lo que peor.</p>
+  <div id="liga"></div>
+  <div class="sec">
+   <h2>Nosotros vs. rivales</h2>
+   <p class="mute">Promedio por partido de lo que hicimos nosotros y lo que hicieron los equipos que enfrentamos. El borde verde marca quién estuvo mejor.</p>
+   <div id="vs"></div>
+  </div>
+ </div></section>
+
+ <section id="v-jugadores" class="band" hidden><div class="wrap">
+  <div class="chips" id="pChips"></div>
+  <div id="ficha"></div>
+ </div></section>
+
+ <section id="v-comparar" class="band" hidden><div class="wrap">
+  <h2>Comparar compañeros</h2>
+  <div class="toggle">
+   <select id="cA" aria-label="Jugador A"></select><span class="mute">vs.</span><select id="cB" aria-label="Jugador B"></select>
+   <button data-mode="pg" aria-pressed="true">Por partido</button><button data-mode="p20" aria-pressed="false">Cada 20 min</button>
+  </div>
+  <div id="cmp"></div>
+  <p class="mute" style="margin-top:14px">“Cada 20 min” sirve para comparar a quien juega mucho con quien entra menos. El borde verde marca al que está mejor en cada rubro.</p>
+ </div></section>
+
+ <section id="v-lideres" class="band" hidden><div class="wrap">
+  <h2>Líderes</h2>
+  <div class="toggle">
+   <button data-lmode="pg" aria-pressed="true">Por partido</button><button data-lmode="p20" aria-pressed="false">Cada 20 min</button>
+   <span class="mute" id="minNote"></span>
+  </div>
+  <div class="lead" id="lead"></div>
+ </div></section>
+
+ <section id="v-partidos" class="band" hidden><div class="wrap">
+  <h2>Partido a partido</h2>
+  <div id="games"></div>
+ </div></section>
+</main>
+<footer class="band"><div class="wrap">
+ <p class="mute"><strong>Ojo con los números:</strong> salen de la planilla oficial de la app y a veces faltan jugadas. Por eso conviene mirar porcentajes, proporciones y tendencias más que totales sueltos. Los rankings y las virtudes/falencias solo tienen en cuenta a quienes jugaron al menos el 30% de los partidos.</p>
+ <details class="setup"><summary>Cómo conectar tu Google Sheet</summary>
+  <ol>
+   <li>Armá un Google Sheet con cinco pestañas: <strong>partidos</strong>, <strong>estadisticas</strong>, <strong>jugadores</strong>, <strong>rivales</strong> (los totales del rival en cada partido) y <strong>liga</strong> (los promedios por partido de cada equipo del torneo, incluido el nuestro), con los mismos encabezados que las plantillas.</li>
+   <li>Archivo → Compartir → Publicar en la web → elegí cada pestaña → formato CSV → Publicar. Copiá los cinco links.</li>
+   <li>En <strong>partidos</strong> numerá los partidos de corrido en todo el año (1, 2, 3…), sin repetir. En <strong>torneo</strong> poné Apertura o Clausura y en <strong>fase</strong> Regular o Playoffs. En <strong>liga</strong> cargá una fila por equipo y por torneo.</li>
+   <li>Pegalos en <code>CONFIG</code>, al principio del script de este archivo, y subilo a GitHub Pages.</li>
+  </ol>
+  <p class="mute">Para sumar a alguien, agregalo en la pestaña jugadores. Si se baja, poné NO en la columna activo: sus números quedan en el historial pero sale de los rankings.</p>
+ </details>
+</div></footer>
+
+<script>
+{
+/* ======= CONFIG: pegá acá los links CSV publicados de tu Google Sheet ======= */
+const CONFIG={
+  equipo:"UNL Básquet",
+  logo:"logo.png",   // subí logo.png al repo junto al index.html
+  partidos:"",
+  estadisticas:"",
+  jugadores:"",
+  rivales:"",
+  liga:""
+};
+const SAMPLE={partidos:`partido,fecha,temporada,torneo,fase,rival,condicion,pts_favor,pts_contra,notas
+1,2026-03-05,2026,Apertura,Regular,Unión,L,91,79,
+2,2026-03-14,2026,Apertura,Regular,Colón,V,79,86,
+3,2026-03-23,2026,Apertura,Regular,Gimnasia,L,72,69,
+4,2026-04-05,2026,Apertura,Regular,Rivadavia,V,67,61,La planilla no cargó jugadas del 3er cuarto
+5,2026-04-14,2026,Apertura,Regular,Regatas,L,60,67,
+6,2026-04-23,2026,Apertura,Regular,Alma Juniors,V,69,73,
+7,2026-05-05,2026,Apertura,Regular,Echagüe,L,97,103,
+8,2026-05-14,2026,Apertura,Regular,Brown,V,55,62,
+9,2026-06-12,2026,Apertura,Playoffs,Rivadavia,L,60,55,
+10,2026-06-19,2026,Apertura,Playoffs,Unión,V,61,68,
+11,2026-08-04,2026,Clausura,Regular,Rivadavia,L,102,97,
+12,2026-08-13,2026,Clausura,Regular,Regatas,V,87,73,
+13,2026-08-22,2026,Clausura,Regular,Alma Juniors,L,72,79,La planilla no cargó jugadas del 3er cuarto
+14,2026-09-04,2026,Clausura,Regular,Echagüe,V,80,77,
+15,2026-09-13,2026,Clausura,Regular,Brown,L,78,69,
+16,2026-09-22,2026,Clausura,Regular,Sanjustino,V,76,71,
+17,2026-10-04,2026,Clausura,Regular,Unión,L,92,103,
+18,2026-10-13,2026,Clausura,Regular,Colón,V,77,81,`,estadisticas:`partido,jugador,min,pts,dobles_a,dobles_i,triples_a,triples_i,libres_a,libres_i,reb_of,reb_def,ast,rec,perd,tap_c,tap_r,faltas_c,faltas_r,val
+1,Agus,31,17,5,8,1,3,4,5,0,0,10,2,5,1,0,1,5,23
+1,Juli,31,23,4,7,5,11,0,1,2,4,3,1,2,0,0,1,2,22
+1,Fran,19,14,4,7,2,3,0,2,1,1,1,1,2,0,0,3,2,9
+1,Cami,21,13,6,11,0,1,1,1,4,5,3,2,3,1,1,2,3,19
+1,Ale,20,10,4,8,0,0,2,3,1,4,2,0,1,2,0,2,4,15
+1,Lu,15,4,1,2,0,1,2,3,0,0,0,3,2,0,0,2,0,0
+1,Gabi,7,5,1,2,0,3,3,4,0,1,1,0,4,0,1,5,0,-8
+1,Sasha,11,2,1,5,0,2,0,0,0,2,0,0,0,0,0,1,0,-3
+1,Dani,18,3,1,3,0,0,1,2,2,6,0,0,2,1,0,3,2,6
+2,Agus,25,11,4,6,0,3,3,4,1,3,8,2,0,0,0,2,1,18
+2,Juli,29,8,2,4,1,3,1,1,0,3,1,1,3,0,2,2,4,6
+2,Fran,30,10,3,5,1,1,1,3,1,3,1,2,0,0,1,3,3,12
+2,Cami,18,13,5,13,0,3,3,3,2,4,1,0,1,0,3,4,5,6
+2,Ale,17,11,3,3,0,0,5,6,5,7,1,0,4,3,0,3,3,22
+2,Lu,25,4,2,5,0,1,0,0,0,0,2,1,0,0,0,1,2,4
+2,Gabi,17,6,1,5,1,3,1,1,1,1,0,1,1,0,0,2,0,0
+2,Sasha,6,10,3,4,1,4,1,1,2,1,1,1,1,0,0,4,0,6
+2,Dani,16,6,2,3,0,0,2,3,0,1,0,0,2,0,0,4,1,0
+3,Agus,28,14,5,12,1,2,1,2,0,0,7,3,2,0,1,1,5,16
+3,Juli,29,15,4,9,1,6,4,4,0,2,3,1,3,0,0,0,2,10
+3,Fran,27,18,4,7,3,6,1,2,0,4,3,3,0,0,0,2,2,21
+3,Cami,31,19,7,11,0,0,5,5,2,7,0,1,2,0,0,4,3,22
+3,Ale,21,1,0,4,0,0,1,3,1,2,0,1,1,1,0,2,3,0
+3,Lu,15,0,0,1,0,2,0,0,0,1,0,0,1,0,1,1,0,-5
+3,Sasha,18,3,0,1,1,3,0,0,1,1,1,2,0,0,0,0,3,8
+3,Dani,15,2,1,4,0,0,0,1,4,4,0,2,3,2,2,3,2,4
+4,Agus,26,6,3,6,0,1,0,2,1,2,7,2,4,0,0,1,6,13
+4,Juli,25,18,6,9,2,5,0,0,1,1,1,0,1,0,2,2,1,11
+4,Fran,20,12,4,12,0,2,4,6,1,2,0,1,2,2,2,2,2,2
+4,Cami,22,11,4,8,0,2,3,5,1,6,0,1,3,2,1,3,3,9
+4,Ale,21,3,1,8,0,0,1,1,5,8,0,0,1,2,0,4,4,10
+4,Lu,10,8,2,4,1,3,1,2,1,0,2,1,2,0,0,1,1,5
+4,Gabi,18,4,0,3,1,3,1,1,2,2,1,3,0,0,0,1,0,6
+4,Sasha,7,0,0,0,0,1,0,0,3,2,0,1,1,1,0,4,1,2
+4,Dani,14,3,1,2,0,0,1,6,2,2,0,0,0,1,0,1,2,3
+5,Agus,28,5,2,4,0,5,1,1,0,1,1,4,2,0,0,2,4,4
+5,Juli,27,9,0,3,3,4,0,0,0,1,3,0,2,0,0,3,1,5
+5,Fran,28,10,4,9,0,4,2,5,2,3,2,3,0,0,0,1,1,8
+5,Cami,24,8,2,7,0,1,4,7,5,6,2,1,4,2,0,1,2,12
+5,Ale,17,14,5,8,0,0,4,4,2,9,0,0,1,0,0,2,6,25
+5,Lu,15,2,1,3,0,0,0,1,1,1,5,0,2,0,0,1,2,5
+5,Gabi,13,10,3,6,1,3,1,1,0,2,2,1,0,0,0,1,2,11
+5,Sasha,5,0,0,1,0,1,0,1,2,1,0,0,2,0,0,0,1,-1
+5,Dani,12,2,1,1,0,0,0,1,2,1,1,0,2,1,0,3,2,3
+6,Agus,28,4,1,5,0,4,2,2,0,3,6,4,4,0,0,1,3,7
+6,Juli,34,19,6,11,2,6,1,1,1,2,0,1,1,0,2,3,1,9
+6,Fran,23,14,5,9,0,1,4,4,2,4,2,2,3,0,1,5,3,13
+6,Cami,25,14,6,8,0,0,2,4,1,3,0,0,2,0,2,1,2,11
+6,Ale,23,8,3,7,0,0,2,4,5,1,1,3,0,2,0,5,3,12
+6,Lu,22,1,0,1,0,1,1,1,0,1,2,2,0,0,0,4,1,1
+6,Gabi,11,4,2,2,0,3,0,1,0,3,2,0,1,0,0,2,1,3
+6,Sasha,4,5,2,5,0,1,1,1,3,2,1,0,3,2,0,2,1,5
+6,Dani,15,0,0,2,0,0,0,3,1,2,0,0,0,0,0,0,1,-1
+7,Agus,28,14,4,6,2,4,0,0,1,2,5,4,2,0,1,0,4,23
+7,Juli,24,18,2,4,3,6,5,5,0,3,5,2,0,0,1,5,2,19
+7,Fran,25,15,6,11,0,3,3,4,1,4,1,2,0,0,0,4,3,13
+7,Cami,27,13,4,10,0,0,5,6,1,4,1,0,3,0,0,5,4,8
+7,Ale,26,7,3,5,0,0,1,3,2,8,0,0,0,0,0,5,1,9
+7,Lu,13,3,0,2,1,2,0,0,0,2,1,1,1,0,1,2,1,1
+7,Gabi,17,13,1,1,3,4,2,2,1,2,1,1,1,0,1,3,2,14
+7,Sasha,18,6,1,1,1,3,1,2,1,1,1,0,0,0,1,3,0,2
+7,Dani,14,8,3,6,0,0,2,2,2,1,0,0,3,0,0,1,1,5
+8,Agus,24,10,3,7,1,6,1,2,0,3,4,2,3,0,1,1,4,8
+8,Juli,27,14,5,11,0,3,4,4,0,1,3,1,1,0,2,4,5,8
+8,Fran,22,6,2,4,0,0,2,4,2,3,1,3,1,1,1,1,4,13
+8,Cami,24,7,2,8,0,1,3,3,2,8,3,1,3,1,1,4,3,10
+8,Ale,20,5,1,5,0,0,3,8,5,3,2,0,0,1,0,1,5,11
+8,Lu,13,5,1,4,0,0,3,3,0,2,0,1,0,0,1,3,0,1
+8,Gabi,17,1,0,2,0,1,1,2,0,0,1,0,0,0,0,2,0,-4
+8,Sasha,13,2,1,1,0,0,0,0,0,4,2,0,1,1,1,3,0,4
+8,Dani,13,5,2,3,0,0,1,1,2,1,0,1,0,2,0,0,2,12
+9,Agus,27,17,3,6,2,3,5,5,1,0,5,4,4,0,0,4,2,17
+9,Juli,27,6,1,2,1,5,1,2,0,4,1,1,4,0,0,3,1,0
+9,Fran,20,4,1,5,0,0,2,4,3,4,2,3,1,2,0,1,3,13
+9,Cami,17,13,5,6,0,0,3,6,1,7,0,1,1,0,1,1,5,20
+9,Ale,22,8,3,6,0,0,2,2,4,3,1,0,0,4,0,3,5,19
+9,Lu,14,0,0,0,0,2,0,0,0,0,7,0,0,0,0,1,1,5
+9,Gabi,15,2,1,1,0,2,0,0,0,1,0,0,1,0,1,0,0,-1
+9,Sasha,9,3,1,3,0,1,1,1,2,1,0,1,0,1,0,5,0,0
+9,Dani,12,7,3,5,0,0,1,1,0,1,0,1,2,0,1,0,2,6
+10,Agus,32,13,3,5,2,5,1,3,0,1,6,3,3,0,0,2,1,12
+10,Juli,22,8,2,5,1,2,1,1,3,0,3,0,4,0,1,3,2,4
+10,Fran,25,4,2,6,0,0,0,1,1,3,1,2,1,0,0,1,1,5
+10,Cami,25,12,4,10,1,2,1,5,6,11,1,1,2,1,2,4,4,17
+10,Ale,18,4,2,4,0,0,0,1,1,8,0,1,2,1,2,5,4,7
+10,Lu,19,12,2,4,2,4,2,2,0,3,3,1,2,0,0,1,0,12
+10,Gabi,13,4,1,3,0,0,2,2,0,0,2,0,0,0,0,0,0,4
+10,Sasha,15,2,1,1,0,0,0,0,2,2,0,1,0,0,0,2,1,6
+10,Dani,19,2,1,2,0,0,0,0,1,2,0,0,2,2,0,3,0,1
+11,Agus,27,23,4,8,4,7,3,3,0,4,1,0,2,0,0,5,3,17
+11,Juli,32,14,5,9,0,1,4,5,0,1,2,2,0,0,0,3,5,15
+11,Fran,20,10,4,9,0,2,2,2,0,2,2,2,3,0,0,1,4,9
+11,Cami,28,14,6,9,0,1,2,5,4,5,2,3,1,2,0,3,3,22
+11,Ale,26,9,4,8,0,0,1,7,4,3,0,0,1,1,2,3,3,4
+11,Lu,18,11,0,2,3,3,2,2,0,0,5,3,0,0,0,4,2,15
+11,Gabi,17,11,2,4,2,7,1,2,0,2,0,0,1,0,0,2,1,3
+11,Sasha,13,6,2,4,0,2,2,3,1,2,0,1,1,0,0,1,0,3
+11,Pau,17,4,0,0,1,5,1,1,0,4,2,2,3,0,1,3,0,1
+12,Agus,25,15,4,6,2,3,1,1,0,3,5,1,1,0,0,2,2,20
+12,Juli,25,9,1,2,2,6,1,2,2,2,0,1,2,0,2,2,0,2
+12,Fran,22,9,2,8,1,3,2,4,0,0,2,0,2,0,0,0,2,1
+12,Cami,25,14,4,7,1,3,3,4,1,2,0,1,0,0,0,5,3,10
+12,Ale,24,15,6,9,0,0,3,4,4,5,1,1,0,3,1,3,1,22
+12,Lu,17,3,1,3,0,2,1,2,0,1,5,3,2,0,0,3,3,5
+12,Sasha,12,3,1,1,0,1,1,2,1,2,0,0,3,0,0,2,2,1
+12,Pau,18,19,3,8,4,8,1,1,0,1,0,2,0,0,0,0,3,16
+13,Agus,33,17,3,9,2,5,5,5,1,1,8,2,3,0,0,3,1,15
+13,Juli,30,17,4,10,1,4,6,6,0,3,0,1,0,0,2,5,3,8
+13,Fran,20,5,2,5,0,4,1,1,2,8,1,0,2,0,0,3,4,8
+13,Cami,19,11,4,9,0,0,3,5,1,6,2,1,2,2,0,2,5,17
+13,Ale,20,11,3,6,0,0,5,7,1,6,0,0,1,2,1,3,3,13
+13,Lu,14,2,1,2,0,2,0,0,0,0,2,2,1,0,0,1,1,2
+13,Gabi,14,0,0,3,0,2,0,0,0,2,1,2,2,0,0,2,1,-3
+13,Sasha,12,5,1,2,1,1,0,0,0,3,2,1,0,0,0,1,2,11
+13,Pau,20,2,1,3,0,1,0,0,0,2,1,0,1,0,1,4,0,-4
+14,Agus,25,4,0,3,1,4,1,1,0,0,5,3,3,0,1,5,6,3
+14,Juli,24,17,4,7,2,3,3,3,0,6,1,1,1,0,1,2,2,19
+14,Fran,20,15,4,5,2,5,1,2,2,4,3,1,1,0,1,0,3,21
+14,Cami,24,13,5,11,0,1,3,3,1,2,0,1,2,1,0,5,9,13
+14,Ale,11,6,3,6,0,0,0,1,4,0,0,0,2,1,0,0,2,7
+14,Lu,17,6,2,2,0,0,2,2,0,2,2,4,0,0,1,1,3,15
+14,Gabi,15,4,1,1,0,2,2,2,1,1,1,1,1,0,0,2,2,5
+14,Sasha,14,3,0,2,1,1,0,0,1,3,0,0,0,1,0,0,2,8
+14,Pau,21,12,0,3,3,3,3,4,0,2,1,2,0,0,0,2,0,11
+15,Agus,28,15,4,8,1,9,4,6,1,1,6,0,4,0,1,5,7,6
+15,Juli,28,20,5,6,3,6,1,1,0,4,0,2,1,0,1,1,1,20
+15,Fran,25,11,4,11,1,2,0,1,0,4,2,1,2,1,1,3,0,4
+15,Cami,21,12,5,7,0,1,2,4,0,3,0,1,3,0,1,2,3,8
+15,Ale,19,9,3,6,0,0,3,5,2,9,0,1,1,3,0,4,0,14
+15,Lu,12,2,1,2,0,0,0,0,0,1,2,0,0,0,0,3,0,1
+15,Gabi,10,7,0,1,2,4,1,2,0,1,1,0,0,0,0,1,1,5
+15,Sasha,11,0,0,1,0,1,0,0,0,0,0,0,2,0,1,1,2,-4
+15,Pau,24,2,1,2,0,1,0,1,1,2,3,3,1,1,0,1,1,8
+16,Agus,25,20,7,11,1,6,3,6,1,3,4,1,2,0,1,5,2,11
+16,Juli,24,6,1,9,1,2,1,1,1,0,3,2,2,0,0,1,3,3
+16,Fran,22,8,3,5,0,2,2,4,1,3,3,2,2,0,0,3,3,9
+16,Cami,25,4,1,5,0,0,2,5,2,3,1,0,0,0,0,3,4,4
+16,Ale,19,14,5,8,0,0,4,5,1,9,3,0,3,1,0,2,6,25
+16,Lu,19,6,1,4,1,3,1,2,0,0,1,2,4,0,1,3,2,-3
+16,Gabi,14,5,0,3,1,2,2,2,1,0,2,1,1,0,0,1,1,4
+16,Sasha,10,2,1,2,0,0,0,0,1,1,1,0,3,0,0,2,2,1
+16,Pau,16,11,2,5,2,2,1,2,0,1,2,2,2,0,0,2,1,9
+17,Agus,23,19,2,2,4,6,3,3,0,2,8,3,1,0,0,1,4,32
+17,Juli,25,13,0,7,3,4,4,5,1,4,0,0,1,0,0,4,1,5
+17,Fran,22,9,3,5,0,2,3,7,1,4,0,2,0,0,1,1,6,12
+17,Cami,27,9,4,7,0,1,1,3,1,5,1,0,2,3,0,3,3,11
+17,Ale,16,18,8,10,0,0,2,4,7,5,1,1,0,1,0,4,5,30
+17,Lu,17,5,1,5,1,2,0,0,1,2,3,0,4,0,0,0,2,4
+17,Gabi,10,6,0,3,1,2,3,4,0,2,0,0,2,0,0,1,0,0
+17,Sasha,15,0,0,1,0,0,0,0,0,2,1,0,0,0,0,1,0,1
+17,Pau,19,13,4,6,1,2,2,2,0,4,2,1,1,0,1,2,1,14
+18,Agus,33,3,0,3,0,4,3,5,0,2,4,1,7,1,1,4,6,-4
+18,Juli,18,6,1,4,1,3,1,1,2,1,2,4,2,0,0,4,2,6
+18,Fran,23,8,4,6,0,2,0,2,1,2,2,0,2,0,0,3,1,3
+18,Cami,29,11,3,6,1,1,2,3,2,4,1,1,1,0,1,3,5,15
+18,Ale,22,9,3,6,0,0,3,4,0,9,0,0,2,6,0,3,5,20
+18,Lu,14,13,3,5,1,4,4,4,0,0,2,1,2,0,0,4,2,7
+18,Gabi,8,4,0,2,1,5,1,3,1,1,0,1,0,0,0,1,0,-2
+18,Sasha,12,9,3,5,1,1,0,0,0,1,2,0,1,0,1,4,3,7
+18,Pau,22,14,5,8,1,1,1,2,0,2,2,3,0,1,0,1,3,20`,jugadores:`jugador,numero,posicion,activo
+Agus,4,Base,SI
+Juli,7,Escolta,SI
+Fran,9,Alero,SI
+Cami,11,Ala pívot,SI
+Ale,13,Pívot,SI
+Lu,5,Base,SI
+Gabi,8,Escolta,SI
+Sasha,10,Alero,SI
+Dani,14,Pívot,NO
+Pau,6,Alero,SI`,rivales:`partido,dobles_a,dobles_i,triples_a,triples_i,libres_a,libres_i,reb_of,reb_def,ast,rec,perd,tap_c,faltas_c
+1,22,46,7,22,14,20,9,26,11,8,16,4,17
+2,28,61,5,14,15,21,12,22,16,7,12,5,20
+3,20,39,6,19,11,16,14,30,17,6,13,2,22
+4,12,27,9,30,10,16,12,25,11,9,15,5,20
+5,20,39,5,14,12,17,12,26,18,11,12,3,21
+6,18,41,8,24,13,19,14,22,15,9,14,2,17
+7,36,70,7,21,10,14,11,25,11,8,16,5,23
+8,14,31,6,19,16,22,10,24,12,6,13,2,17
+9,8,17,8,21,15,23,9,28,11,11,19,4,16
+10,12,25,10,35,14,21,13,26,17,9,17,1,16
+11,26,56,10,28,15,25,9,28,10,11,16,1,23
+12,17,33,8,28,15,22,13,27,15,6,13,5,20
+13,26,61,6,16,9,12,9,30,15,10,14,5,19
+14,24,46,5,15,14,22,12,23,14,11,17,3,19
+15,15,35,10,34,9,13,10,29,17,10,17,3,17
+16,19,39,7,20,12,19,10,28,10,11,14,3,17
+17,32,69,8,25,15,24,12,22,14,9,19,1,20
+18,22,46,7,20,16,23,8,22,16,9,17,1,20`,liga:`equipo,temporada,torneo,es_nuestro,pj,pts,pts_contra,dobles_a,dobles_i,triples_a,triples_i,libres_a,libres_i,reb_of,reb_def,ast,rec,perd,tap_c,faltas_c
+UNL,2026,Apertura,SI,8,73.8,75.0,22.2,48.1,4.9,18.1,14.4,22.0,11.8,23.8,15.1,9.9,13.4,4.0,20.1
+Unión,2026,Apertura,NO,8,65.2,83.6,17.2,37.6,5.8,21.4,13.4,20.4,8.9,25.5,11.6,6.4,12.3,3.0,21.9
+Colón,2026,Apertura,NO,8,62.1,84.4,18.6,37.0,5.0,14.8,10.0,14.1,12.2,22.7,17.1,9.4,18.5,2.1,19.6
+Gimnasia,2026,Apertura,NO,8,64.5,83.8,17.5,36.1,6.6,20.8,9.6,14.7,11.4,28.0,16.2,6.1,14.2,2.4,22.5
+Rivadavia,2026,Apertura,NO,8,58.9,85.4,15.4,36.1,5.0,16.7,13.2,21.0,10.5,26.7,17.5,8.8,12.0,2.4,19.6
+Regatas,2026,Apertura,NO,8,72.3,76.6,20.5,40.1,5.7,16.8,14.0,23.3,8.8,26.9,12.5,7.6,12.2,2.9,21.1
+Alma Juniors,2026,Apertura,NO,8,76.8,72.2,19.6,46.0,7.3,21.6,15.7,25.9,11.8,24.1,15.6,9.9,18.0,2.5,22.5
+Echagüe,2026,Apertura,NO,8,72.5,75.1,21.6,46.4,6.8,20.9,8.9,14.5,12.9,23.1,17.2,8.9,17.3,3.5,16.3
+Brown,2026,Apertura,NO,8,78.7,78.1,19.7,42.4,8.4,23.4,14.2,21.7,8.2,28.2,16.3,8.9,16.8,3.7,18.9
+Sanjustino,2026,Apertura,NO,8,72.8,77.1,21.2,41.2,5.2,18.8,14.9,20.5,9.0,26.7,10.5,9.2,15.7,3.6,18.1
+UNL,2026,Clausura,SI,8,83.0,81.2,21.9,46.6,7.8,21.6,15.8,23.9,7.5,23.4,15.2,10.0,13.1,3.9,21.2
+Unión,2026,Clausura,NO,8,75.4,76.8,22.1,43.3,5.5,18.8,14.8,20.7,9.3,27.1,16.6,9.2,18.4,2.8,19.4
+Colón,2026,Clausura,NO,8,74.6,84.7,22.5,48.0,6.5,22.1,10.3,17.1,9.5,28.7,14.1,7.1,14.1,2.1,16.2
+Gimnasia,2026,Clausura,NO,8,62.9,81.2,18.9,43.7,4.7,15.0,11.0,14.8,10.4,23.4,13.6,8.2,15.9,3.5,22.8
+Rivadavia,2026,Clausura,NO,8,68.7,80.1,20.9,45.0,4.8,14.6,12.7,18.6,13.8,27.6,17.8,6.3,12.3,3.8,18.7
+Regatas,2026,Clausura,NO,8,67.4,78.3,16.7,37.5,7.4,21.8,11.9,17.4,11.5,26.7,10.0,7.0,16.5,2.2,20.7
+Alma Juniors,2026,Clausura,NO,8,67.4,75.5,18.5,39.6,6.0,18.2,12.3,17.0,9.2,25.1,14.0,8.6,13.7,2.9,21.8
+Echagüe,2026,Clausura,NO,8,79.0,72.9,19.0,36.7,8.1,22.9,16.7,23.3,10.6,28.0,14.2,6.8,18.7,4.3,20.1
+Brown,2026,Clausura,NO,8,69.8,81.4,20.4,47.1,5.4,17.5,12.7,20.7,10.7,22.0,16.8,9.2,15.4,1.6,17.5
+Sanjustino,2026,Clausura,NO,8,72.3,81.2,19.3,43.2,7.3,20.9,11.7,17.8,11.7,26.0,12.7,7.7,16.2,2.2,18.1`};
+const LOGO_DATA="data:image/webp;base64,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";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+function parseCSV(t){const rows=[];let r=[],f="",q=false;t=t.replace(/\r/g,"");
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;else if(c==","){r.push(f);f=""}else if(c=="\n"){r.push(f);rows.push(r);r=[];f=""}else f+=c}
+ r.push(f);rows.push(r);const h=rows.shift().map(norm);
+ return rows.filter(x=>x.some(v=>v.trim())).map(x=>Object.fromEntries(h.map((k,i)=>[k,(x[i]??"").trim()])))}
+const n=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?x:0};
+const f1=x=>isFinite(x)?(Math.round(x*10)/10).toLocaleString("es-AR"):"–";
+const pc=x=>isFinite(x)?Math.round(x*100)+"%":"–";
+const KEYS=["min","pts","dobles_a","dobles_i","triples_a","triples_i","libres_a","libres_i","reb_of","reb_def","ast","rec","perd","tap_c","tap_r","faltas_c","faltas_r","val"];
+
+let G0=[],S0=[],P0=[],RV0=[],LG0=[],G=[],S=[],P=[],RV=[],LG=[],F={t:null,f:"*"},agg={},sample=false,sel=null,cmode="pg",lmode="pg";
+
+async function load(){
+ const get=async(u,k)=>{if(!u)throw 0;const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw 0;return r.text()};
+ let t;const opt=u=>get(u).catch(()=>"");
+ try{t=await Promise.all([get(CONFIG.partidos),get(CONFIG.estadisticas),opt(CONFIG.jugadores),opt(CONFIG.rivales),opt(CONFIG.liga)]);}
+ catch(e){sample=true;t=[SAMPLE.partidos,SAMPLE.estadisticas,SAMPLE.jugadores,SAMPLE.rivales,SAMPLE.liga]}
+ const pr=x=>x&&x.trim()?parseCSV(x):[];
+ const cap=x=>{x=String(x||"").trim();return x?x[0].toUpperCase()+x.slice(1).toLowerCase():"Torneo"};
+ G0=parseCSV(t[0]).map(g=>({id:g.partido,fecha:g.fecha,temp:String(g.temporada||(g.fecha||"").slice(0,4)||"").trim(),torneo:cap(g.torneo),fase:/play/i.test(g.fase||"")?"Playoffs":"Regular",rival:g.rival,cond:g.condicion,pf:n(g.pts_favor),pc:n(g.pts_contra),nota:g.notas||""}));
+ G0.forEach(g=>g.win=g.pf>g.pc);
+ S0=parseCSV(t[1]).map(r=>{const o={partido:r.partido,jugador:r.jugador};KEYS.forEach(k=>o[k]=n(r[k]));return o});
+ P0=pr(t[2]).map(p=>({nombre:p.jugador,num:p.numero,pos:p.posicion,activo:!/^(no|n|0|false)$/i.test(p.activo||"si")}));
+ RV0=pr(t[3]).map(r=>{const o={partido:r.partido};KEYS.forEach(k=>o[k]=n(r[k]));const g=G0.find(x=>x.id==r.partido);o.pts=g?g.pc:2*o.dobles_a+3*o.triples_a+o.libres_a;return o});
+ LG0=pr(t[4]).map(r=>{const o={equipo:r.equipo,temp:String(r.temporada||"").trim(),torneo:r.torneo?cap(r.torneo):"",us:/^(si|sí|s|1|x|true)$/i.test(r.es_nuestro||""),pj:n(r.pj)||1,pts_contra:n(r.pts_contra)};KEYS.forEach(k=>o[k]=n(r[k]));return o});
+ S0.forEach(r=>{if(r.jugador&&!P0.find(p=>p.nombre==r.jugador))P0.push({nombre:r.jugador,num:"",pos:"",activo:true})});
+ {const im=$("#logo");im.onload=()=>im.hidden=false;im.onerror=()=>{im.onerror=null;im.src=LOGO_DATA};im.src=CONFIG.logo||LOGO_DATA}
+ initFilters();
+}
+
+/* ---------- FILTRO DE TORNEO ---------- */
+const TORD=t=>t=="Apertura"?0:t=="Clausura"?1:2;
+function torneos(){const m=new Map();G0.forEach(g=>m.set(g.temp+"|"+g.torneo,{temp:g.temp,torneo:g.torneo}));
+ return [...m.values()].sort((a,b)=>b.temp.localeCompare(a.temp)||TORD(a.torneo)-TORD(b.torneo))}
+function initFilters(){let saved=null;try{saved=JSON.parse(localStorage.getItem("unl-filtro"))}catch(e){}
+ const T=torneos(),last=G0[G0.length-1];const keys=T.map(x=>x.temp+"|"+x.torneo).concat([...new Set(T.map(x=>x.temp+"|*"))]);
+ F=saved&&keys.includes(saved.t)?saved:{t:last?last.temp+"|"+last.torneo:"*",f:"*"};applyFilter()}
+function inSel(g){const[tp,tn]=F.t.split("|");return(F.t=="*"||g.temp==tp&&(tn=="*"||g.torneo==tn))}
+function renderFilters(){const T=torneos();const temps=[...new Set(T.map(x=>x.temp))];
+ $("#fTorneo").innerHTML=temps.map(tp=>T.filter(x=>x.temp==tp).map(x=>{const k=tp+"|"+x.torneo;return`<button data-t="${esc(k)}" aria-pressed="${F.t==k}">${esc(x.torneo)} ${esc(tp)}</button>`}).join("")+(T.filter(x=>x.temp==tp).length>1?`<button data-t="${esc(tp)}|*" aria-pressed="${F.t==tp+"|*"}">Todo ${esc(tp)}</button>`:"")).join("");
+ const hasPO=G0.some(g=>inSel(g)&&g.fase=="Playoffs");
+ $("#fFase").innerHTML=[["*","Todas las fases"],["Regular","Fase regular"],["Playoffs","Playoffs"]].map(([k,l])=>`<button data-f="${k}" aria-pressed="${F.f==k}" ${k=="Playoffs"&&!hasPO?'disabled title="No hubo playoffs en este torneo"':""}>${l}</button>`).join("")}
+function ligaFor(){const[tp,tn]=F.t.split("|");let rows=LG0.filter(o=>(!o.temp||o.temp==tp)&&(!o.torneo||tn=="*"||o.torneo==tn));
+ const by=new Map();rows.forEach(o=>{const k=o.equipo;if(!by.has(k))by.set(k,[]);by.get(k).push(o)});
+ return [...by.values()].map(a=>{const w=a.reduce((x,o)=>x+o.pj,0)||1;const o={equipo:a[0].equipo,us:a.some(x=>x.us),g:1,pj:w};["pts_contra",...KEYS].forEach(k=>o[k]=a.reduce((x,r)=>x+r[k]*r.pj,0)/w);return derive(o)})}
+function applyFilter(){const hasPO=G0.some(g=>inSel(g)&&g.fase=="Playoffs");if(F.f=="Playoffs"&&!hasPO)F.f="*";
+ try{localStorage.setItem("unl-filtro",JSON.stringify(F))}catch(e){}
+ G=G0.filter(g=>inSel(g)&&(F.f=="*"||g.fase==F.f));const ids=new Set(G.map(g=>g.id));
+ S=S0.filter(r=>ids.has(r.partido));RV=RV0.filter(r=>ids.has(r.partido));LG=ligaFor();
+ const who=new Set(S.map(r=>r.jugador));P=P0.filter(p=>who.has(p.nombre));if(!who.has(sel))sel=null;
+ renderFilters();build()}
+$("#fTorneo").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F.t=b.dataset.t;applyFilter()});
+$("#fFase").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;F.f=b.dataset.f;applyFilter()});
+
+function sum(rows){const o={g:rows.length};KEYS.forEach(k=>o[k]=rows.reduce((a,r)=>a+r[k],0));return derive(o)}
+function derive(o){o.reb=o.reb_of+o.reb_def;o.tca=o.dobles_a+o.triples_a;o.tci=o.dobles_i+o.triples_i;
+ o.tcp=o.tca/o.tci;o.t2p=o.dobles_a/o.dobles_i;o.t3p=o.triples_a/o.triples_i;o.tlp=o.libres_a/o.libres_i;
+ o.efg=(o.tca+.5*o.triples_a)/o.tci;o.ts=o.pts/(2*(o.tci+.44*o.libres_i));o.astper=o.perd?o.ast/o.perd:o.ast;return o}
+const pg=(o,k)=>o[k]/o.g, p20=(o,k)=>o.min?o[k]/o.min*20:0;
+
+function build(){
+ $("#teamName").textContent=CONFIG.equipo;
+ const[tp,tn]=F.t.split("|");const fl=F.f=="*"?"":F.f=="Regular"?" · fase regular":" · playoffs";
+ $("#subtitle").textContent=`${tn=="*"?"Todo "+tp:tn+" "+tp}${fl} · ${G.length} ${G.length==1?"partido":"partidos"}`;
+ $("#src").textContent=sample?"Datos de ejemplo · conectá tu Google Sheet (abajo de todo)":`Actualizado con ${G0.length} partidos cargados`;
+ $("#empty").hidden=!!G.length;if(!G.length){VIEWS.forEach(x=>$("#v-"+x).hidden=true);return}
+ agg={};P.forEach(p=>{const rows=S.filter(r=>r.jugador==p.nombre);agg[p.nombre]=Object.assign(sum(rows),{p})});
+ const minG=Math.max(1,Math.ceil(G.length*.3));
+ P.forEach(p=>agg[p.nombre].ok=agg[p.nombre].g>=minG);
+ $("#minNote").textContent=`Mínimo ${minG} partidos jugados. Porcentajes: mínimo 8 libres, 10 triples o 15 tiros de campo intentados.`;
+ if(!sel)sel=(P.find(p=>agg[p.nombre].ok)||P[0])?.nombre;
+ team();rivals();players();compareInit();leaders();games();route();
+}
+
+/* ---------- EQUIPO ---------- */
+function gameTeam(id){const rows=S.filter(r=>r.partido==id);const o=sum(rows);return o}
+function team(){
+ const w=G.filter(g=>g.win).length;$("#record").textContent=`${w} – ${G.length-w}`;
+ $("#last5").innerHTML=G.slice(-5).map(g=>`<span class="${g.win?"w":"l"}" title="${esc(g.rival)} ${g.pf}-${g.pc}">${g.win?"G":"P"}</span>`).join("");
+ const T=sum(S);const avg=k=>G.length?G.reduce((a,g)=>a+g[k],0)/G.length:0;
+ $("#kpis").innerHTML=[["Puntos a favor",f1(avg("pf"))],["Puntos en contra",f1(avg("pc"))],["Tiro de campo",pc(T.tcp)],["Libres",pc(T.tlp)]]
+  .map(([l,v])=>`<div><small>${l} (prom.)</small><div class="num">${v}</div></div>`).join("");
+ drawLine();
+ // per-game team totals
+ const per=G.map(g=>Object.assign(gameTeam(g.id),{win:g.win}));
+ const grp=b=>{const rows=per.filter(x=>x.win==b);const o={g:rows.length};KEYS.forEach(k=>o[k]=rows.reduce((a,r)=>a+r[k],0));return derive(o)};
+ const W=grp(true),L=grp(false);
+ const rowsWL=[["Puntos","pts",1,"n"],["Tiro de campo %","tcp",1,"p"],["Triples %","t3p",1,"p"],["Libres %","tlp",1,"p"],["Libres intentados","libres_i",1,"n"],["Rebotes ofensivos","reb_of",1,"n"],["Rebotes defensivos","reb_def",1,"n"],["Asistencias","ast",1,"n"],["Recuperos","rec",1,"n"],["Pérdidas","perd",-1,"n"],["Faltas cometidas","faltas_c",-1,"n"],["Valoración","val",1,"n"]];
+ const v=(o,k,t)=>t=="p"?o[k]:o[k]/o.g;
+ $("#wl").innerHTML=`<thead><tr><th>Rubro</th><th>Ganados (${W.g})</th><th>Perdidos (${L.g})</th><th>Dif.</th></tr></thead><tbody>`+
+  rowsWL.map(([l,k,s,t])=>{const a=v(W,k,t),b=v(L,k,t),d=a-b;const good=d*s>0;
+   const ds=t=="p"?`${d>0?"+":""}${Math.round(d*100)} pts %`:`${d>0?"+":""}${f1(d)}`;
+   return `<tr><td>${l}</td><td>${t=="p"?pc(a):f1(a)}</td><td>${t=="p"?pc(b):f1(b)}</td><td class="${W.g&&L.g?(good?"up":"dn"):""}">${W.g&&L.g?ds:"–"}</td></tr>`}).join("")+"</tbody>";
+ // insights
+ const good=[],bad=[];const ap=T.astper,tpg=k=>T[k]/G.length;
+ if(T.libres_i>=10)(T.tlp>=.72?good:T.tlp<.65?bad:[]).push(`<strong>Libres: ${pc(T.tlp)}</strong>. ${T.tlp<.65?"Se escapan puntos regalados: "+f1((T.libres_i-T.libres_a)/G.length)+" libres errados por partido.":"Cuando nos hacen falta, cobramos."}`);
+ if(T.triples_i>=15)(T.t3p>=.34?good:T.t3p<.28?bad:[]).push(`<strong>Triples: ${pc(T.t3p)}</strong> en ${f1(tpg("triples_i"))} intentos por partido. ${T.t3p<.28?"Revisar la selección de tiro.":"Es un arma, hay que buscarla."}`);
+ (ap>=1.2?good:ap<1?bad:[]).push(`<strong>${f1(tpg("ast"))} asistencias y ${f1(tpg("perd"))} pérdidas</strong> por partido (${f1(ap)} asist. por pérdida). ${ap<1?"Perdemos más pelotas de las que asistimos.":"La pelota circula bien."}`);
+ if(T.t2p) (T.t2p>=.5?good:T.t2p<.42?bad:[]).push(`<strong>Dobles: ${pc(T.t2p)}</strong>. ${T.t2p<.42?"Cuesta terminar cerca del aro.":"Buena definición cerca del aro."}`);
+ if(Math.abs(T.faltas_r-T.faltas_c)/G.length>=1)(T.faltas_r>T.faltas_c?good:bad).push(`<strong>Faltas: ${f1(tpg("faltas_c"))} cometidas y ${f1(tpg("faltas_r"))} recibidas</strong> por partido. ${T.faltas_r>T.faltas_c?"Atacamos el aro y les cargamos faltas.":"Hacemos más faltas de las que generamos."}`);
+ if(Math.abs(T.tap_c-T.tap_r)>=G.length*.5)(T.tap_c>=T.tap_r?good:bad).push(`<strong>Tapas: ${T.tap_c} hechas y ${T.tap_r} recibidas</strong> en el torneo.`);
+ if(W.g&&L.g){const cand=rowsWL.filter(r=>r[3]=="n"&&r[1]!="pts"&&r[1]!="val").map(([l,k,s])=>{const a=W[k]/W.g,b=L[k]/L.g;return{l,k,s,d:(a-b)*s,rel:Math.abs(a-b)/Math.max(1,(a+b)/2),a,b}}).filter(x=>x.d>0).sort((x,y)=>y.rel-x.rel)[0];
+  KEY=cand}
+ const li=a=>a.length?a.map(x=>`<li>${x}</li>`).join(""):`<li class="mute">Nada que marque por ahora.</li>`;
+ resumen();
+ $("#tGood").innerHTML=li(good);$("#tBad").innerHTML=li(bad);
+}
+let lineRO=null;function drawLine(){const s=$("#lineSvg");
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!G.length)return;const sm=W<520;
+  const pad={l:34,r:28,t:14,b:sm?16:40};const mx=Math.ceil(Math.max(...G.flatMap(g=>[g.pf,g.pc]))/20)*20,mn=Math.max(0,Math.floor(Math.min(...G.flatMap(g=>[g.pf,g.pc]))/20)*20-20);
+  const x=i=>pad.l+(G.length==1?(W-pad.l-pad.r)/2:i*(W-pad.l-pad.r)/(G.length-1)),y=v=>pad.t+(1-(v-mn)/(mx-mn))*(H-pad.t-pad.b);
+  let o="";const po=G.map((g,i)=>g.fase=="Playoffs"?i:-1).filter(i=>i>=0);
+  if(po.length){const step=G.length>1?(W-pad.l-pad.r)/(G.length-1):40;const x0=x(po[0])-step/2,x1=x(po[po.length-1])+step/2;o+=`<rect class="po" x="${Math.max(pad.l,x0)}" y="${pad.t}" width="${Math.min(W-pad.r,x1)-Math.max(pad.l,x0)}" height="${H-pad.t-pad.b}"/><text x="${(Math.max(pad.l,x0)+Math.min(W-pad.r,x1))/2}" y="${pad.t+14}" fill="#93a8b0" font-size="12" text-anchor="middle">Playoffs</text>`}
+  const every=Math.ceil(G.length/(W/70));
+  for(let v=mn;v<=mx;v+=20)o+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#1d3a46"/><text x="${pad.l-8}" y="${y(v)+4}" fill="#8c827a" font-size="12" text-anchor="end">${v}</text>`;
+  const path=k=>G.map((g,i)=>`${i?"L":"M"}${x(i)},${y(g[k])}`).join("");
+  o+=`<path d="${path("pc")}" fill="none" stroke="#8c827a" stroke-width="2.5"/><path d="${path("pf")}" fill="none" stroke="#3cb4cc" stroke-width="3.5"/>`;
+  G.forEach((g,i)=>{o+=`<circle cx="${x(i)}" cy="${y(g.pc)}" r="3.5" fill="#8c827a"/><circle cx="${x(i)}" cy="${y(g.pf)}" r="6" fill="${g.win?"#3cb4cc":"#0c2530"}" stroke="#3cb4cc" stroke-width="2.5"><title>${esc(g.rival)}: ${g.pf}-${g.pc}</title></circle>`;
+   if(!sm&&i%every==0)o+=`<text x="${x(i)}" y="${H-12}" fill="#b9afa6" font-size="12" text-anchor="middle">${esc(String(g.rival).slice(0,G.length>8?5:9))}</text>`});
+  s.innerHTML=o};
+ if(lineRO)lineRO.disconnect();lineRO=new ResizeObserver(draw);lineRO.observe(s);draw()}
+
+/* ---------- RIVALES, FACTORES Y LIGA ---------- */
+let KEY=null;
+function fac(o,opp){const poss=o.tci-o.reb_of+o.perd+.44*o.libres_i;return{efg:o.efg,tov:o.perd/poss*100,orb:o.reb_of/(o.reb_of+opp.reb_def),ftr:o.libres_a/o.tci*100}}
+const FAC=[["efg","Puntería","Efectividad de tiro, contando que el triple vale más.",1,"p"],["tov","Cuidar la pelota","Pelotas perdidas cada 100 ataques. Menos es mejor.",-1,"n"],["orb","Segundas chances","De los tiros que erramos, cuántos rebotes recuperamos.",1,"p"],["ftr","Ir a la línea","Libres metidos cada 100 tiros de campo.",1,"n"]];
+function pair(){const ids=new Set(RV.map(r=>r.partido));const mine=sum(S.filter(r=>ids.has(r.partido)));mine.pts=G.filter(g=>ids.has(g.id)).reduce((x,g)=>x+g.pf,0);const opp=sum(RV);return{mine,opp,n:ids.size}}
+function ligaFac(){if(!LG.length)return null;const rd=LG.reduce((a,o)=>a+o.reb_def,0)/LG.length;const all=LG.map(o=>fac(o,{reb_def:rd}));const m={};FAC.forEach(([k])=>m[k]=all.reduce((a,x)=>a+x[k],0)/all.length);return m}
+const fmt=(v,t)=>t=="p"?pc(v):f1(v);
+function ligaRanks(){if(LG.length<3)return[];
+ const C=[["Puntos","pts",1,"n"],["Puntos en contra","pts_contra",-1,"n"],["Tiro de campo %","tcp",1,"p"],["Dobles %","t2p",1,"p"],["Triples %","t3p",1,"p"],["Libres %","tlp",1,"p"],["Rebotes","reb",1,"n"],["Rebotes ofensivos","reb_of",1,"n"],["Asistencias","ast",1,"n"],["Recuperos","rec",1,"n"],["Pérdidas","perd",-1,"n"],["Tapas","tap_c",1,"n"],["Faltas cometidas","faltas_c",-1,"n"]];
+ const us=LG.find(o=>o.us);if(!us)return[];
+ return C.map(([l,k,b,t])=>{const vals=LG.map(o=>o[k]).filter(isFinite);const rank=1+vals.filter(v=>v*b>us[k]*b).length;const mn=Math.min(...vals),mx=Math.max(...vals);
+  const x=v=>mx==mn?50:(b>0?(v-mn)/(mx-mn):(mx-v)/(mx-mn))*100;return{l,k,b,t,rank,N:vals.length,v:us[k],dots:LG.map(o=>({x:x(o[k]),us:o.us,eq:o.equipo,v:o[k]}))}}).sort((a,b)=>a.rank-b.rank)}
+function resumen(){const cards=[];const R=ligaRanks();
+ if(R.length){const b=R[0],w=R[R.length-1];
+  cards.push(["Lo mejor","var(--good)",`Somos <strong>${b.rank}° de ${b.N}</strong> en ${b.l.toLowerCase()} de toda la liga (${fmt(b.v,b.t)}).`]);
+  cards.push(["Lo que más nos cuesta","var(--bad)",`Estamos <strong>${w.rank}° de ${w.N}</strong> en ${w.l.toLowerCase()} (${fmt(w.v,w.t)}).`])}
+ else if(RV.length){const {mine,opp}=pair();const a=fac(mine,opp),z=fac(opp,mine);const d=FAC.map(([k,l,,b])=>({l,d:(a[k]-z[k])/Math.abs(z[k]||1)*b})).sort((x,y)=>y.d-x.d);
+  cards.push(["Lo mejor","var(--good)",`Les sacamos ventaja a los rivales en <strong>${d[0].l.toLowerCase()}</strong>.`]);cards.push(["Lo que más nos cuesta","var(--bad)",`Los rivales nos superan en <strong>${d[d.length-1].l.toLowerCase()}</strong>.`])}
+ if(KEY)cards.push(["La clave para ganar","var(--or)",`En los partidos ganados: <strong>${f1(KEY.a)} ${KEY.l.toLowerCase()}</strong> por partido. En los perdidos, ${f1(KEY.b)}.`]);
+ $("#big3").innerHTML=cards.map(([k,c,t])=>`<div class="card" style="--c:${c}"><span class="k">${k}</span><p>${t}</p></div>`).join("");
+ // factores
+ if(!RV.length){$("#facSec").innerHTML=`<h2>Los 4 factores que deciden un partido</h2><p class="mute">Cargá la pestaña rivales para ver esta parte.</p>`;return}
+ const {mine,opp,n:ng}=pair();const a=fac(mine,opp),z=fac(opp,mine),L=ligaFac();
+ $("#facs").innerHTML=FAC.map(([k,l,d,b,t])=>{const diff=(a[k]-z[k])*b,rel=Math.abs(a[k]-z[k])/Math.abs(z[k]||1);
+  const tag=rel<.03?`<span class="tag tn">Parejo</span>`:diff>0?`<span class="tag tg">Mejor que los rivales</span>`:`<span class="tag tb">Peor que los rivales</span>`;
+  return `<div class="card fac"><h3>${l}</h3><p>${d}</p><div class="duo"><div><small>Nosotros</small><span class="num me">${fmt(a[k],t)}</span></div><div><small>Rivales</small><span class="num">${fmt(z[k],t)}</span></div></div>${tag}${L?`<p style="margin:10px 0 0">Promedio de la liga: ${fmt(L[k],t)}</p>`:""}</div>`}).join("");
+}
+function rivals(){const R=ligaRanks();
+ $("#liga").innerHTML=R.length?`<div class="axis"><span></span><span><span>peor</span><span>mejor</span></span><span></span></div>`+R.map(r=>`<div class="rk"><div><strong>${r.l}</strong><span class="v">${fmt(r.v,r.t)}</span></div><div class="strip">${r.dots.sort((x,y)=>x.us-y.us).map(d=>`<i class="${d.us?"us":""}" style="left:${d.x}%" title="${esc(d.eq)}: ${esc(fmt(d.v,r.t))}"></i>`).join("")}</div><div class="pos">${r.rank}°<small> de ${r.N}</small></div></div>`).join("")
+  :`<p class="mute">Cargá la pestaña liga (marcando con SI la fila de nuestro equipo en es_nuestro) para ver esta parte.</p>`;
+ if(!RV.length){$("#vs").innerHTML=`<p class="mute">Cargá la pestaña rivales para ver esta parte.</p>`;return}
+ const {mine:A,opp:B,n:ng}=pair();
+ const rows=[["Puntos","pts","n",1],["Tiro de campo %","tcp","p",1],["Dobles %","t2p","p",1],["Triples %","t3p","p",1],["Libres %","tlp","p",1],["Libres intentados","libres_i","n",1],["Rebotes ofensivos","reb_of","n",1],["Rebotes defensivos","reb_def","n",1],["Asistencias","ast","n",1],["Recuperos","rec","n",1],["Pérdidas","perd","n",-1],["Tapas","tap_c","n",1],["Faltas cometidas","faltas_c","n",-1]];
+ $("#vs").innerHTML=`<div class="cmp"><div class="a"><h3>Nosotros</h3></div><div class="lab">${ng} partidos</div><div class="b"><h3>Rivales</h3></div></div>`+rows.map(([l,k,t,b])=>{
+  const a=t=="p"?A[k]:A[k]/ng,c=t=="p"?B[k]:B[k]/ng;const m=Math.max(a||0,c||0,0.0001);const wa=a*b>c*b,wb=c*b>a*b;
+  return `<div class="cmp"><div class="a"><div class="bar${wa?" win":""}" style="width:${Math.max(14,(a||0)/m*100)}%">${fmt(a,t)}</div></div><div class="lab">${l}</div><div class="b"><div class="bar${wb?" win":""}" style="width:${Math.max(14,(c||0)/m*100)}%">${fmt(c,t)}</div></div></div>`}).join("")}
+
+/* ---------- JUGADORES ---------- */
+const MET=[ // label, fn, better(1|-1), kind, qualifier
+ ["Puntos",o=>p20(o,"pts"),1],["Rebotes",o=>p20(o,"reb"),1],["Asistencias",o=>p20(o,"ast"),1],["Recuperos",o=>p20(o,"rec"),1],["Tapas",o=>p20(o,"tap_c"),1],
+ ["Pérdidas",o=>p20(o,"perd"),-1],["Faltas cometidas",o=>p20(o,"faltas_c"),-1],["Faltas recibidas",o=>p20(o,"faltas_r"),1],
+ ["Libres %",o=>o.tlp,1,"p",o=>o.libres_i>=8],["Triples %",o=>o.t3p,1,"p",o=>o.triples_i>=10],["Dobles %",o=>o.t2p,1,"p",o=>o.dobles_i>=10],["Asist. por pérdida",o=>o.astper,1,"r",o=>o.ast+o.perd>=6]];
+function playerInsights(name){const me=agg[name];const pool=Object.values(agg).filter(o=>o.ok);const good=[],bad=[];
+ if(pool.length<3||!me.g)return{good,bad};
+ MET.forEach(([l,fn,b,kind,q])=>{if(q&&!q(me))return;const vals=pool.filter(o=>!q||q(o)).map(fn).filter(isFinite);if(vals.length<3)return;
+  const v=fn(me);const rank=vals.filter(x=>x*b<v*b).length/(vals.length-1);const avg=vals.reduce((a,x)=>a+x,0)/vals.length;
+  const show=x=>kind=="p"?pc(x):kind=="r"?f1(x):f1(x)+" cada 20 min";
+  const txt=`<strong>${l}: ${show(v)}</strong> <span class="mute">(equipo ${show(avg)})</span>`;
+  if(rank>=.75)good.push([rank,txt]);else if(rank<=.25)bad.push([1-rank,txt])});
+ const top=a=>a.sort((x,y)=>y[0]-x[0]).slice(0,4).map(x=>x[1]);return{good:top(good),bad:top(bad)}}
+const AX=[["Anotación",o=>p20(o,"pts")],["Rebotes",o=>p20(o,"reb")],["Asistencias",o=>p20(o,"ast")],["Recuperos",o=>p20(o,"rec")],["Eficiencia",o=>o.ts||0],["Cuidado",o=>1/(1+p20(o,"perd"))]];
+function radar(name){const pool=Object.values(agg).filter(o=>o.ok&&o.min);const me=agg[name];
+ const mx=AX.map(([,fn])=>Math.max(...pool.concat(me.min?[me]:[]).map(fn),0.0001));
+ const avg=AX.map(([,fn],i)=>pool.reduce((a,o)=>a+fn(o),0)/Math.max(1,pool.length)/mx[i]);
+ const mine=AX.map(([,fn],i)=>me.min?fn(me)/mx[i]:0);
+ const C=200,R=150,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/AX.length;return[C+Math.cos(a)*R*v,C+Math.sin(a)*R*v]};
+ let o="";[.25,.5,.75,1].forEach(r=>o+=`<polygon points="${AX.map((_,i)=>pt(i,r).join(",")).join(" ")}" fill="none" stroke="var(--line)"/>`);
+ AX.forEach(([l],i)=>{const[x,y]=pt(i,1);const[lx,ly]=pt(i,1.2);o+=`<line x1="${C}" y1="${C}" x2="${x}" y2="${y}" stroke="var(--line)"/><text x="${lx}" y="${ly+5}" text-anchor="${Math.abs(lx-C)<10?"middle":lx>C?"start":"end"}" font-size="15" font-weight="600" fill="var(--ink)">${l}</text>`});
+ o+=`<polygon points="${avg.map((v,i)=>pt(i,v).join(",")).join(" ")}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/>`;
+ o+=`<polygon points="${mine.map((v,i)=>pt(i,v).join(",")).join(" ")}" fill="rgba(11,130,149,.25)" stroke="#0b8295" stroke-width="3"/>`;
+ return `<div class="radar"><svg viewBox="-75 -5 550 410" role="img" aria-label="Perfil del jugador contra el promedio del equipo">${o}</svg></div><p class="mute" style="text-align:center">Celeste: ${esc(name)} · Punteado: promedio del equipo · Medido cada 20 minutos jugados</p>`}
+function players(){
+ const order=P.slice().sort((a,b)=>(agg[b.nombre].g-agg[a.nombre].g)||(b.activo-a.activo));
+ $("#pChips").innerHTML=order.map(p=>`<button data-p="${esc(p.nombre)}" aria-pressed="${p.nombre==sel}" class="${p.activo?"":"out"}">${esc(p.num?p.num+" · ":"")}${esc(p.nombre)}${p.activo?"":" (baja)"}</button>`).join("");
+ const o=agg[sel];if(!o){$("#ficha").innerHTML="";return}const p=o.p;const ins=playerInsights(sel);
+ const box=[["Puntos",f1(pg(o,"pts"))],["Rebotes",f1(pg(o,"reb"))],["Asistencias",f1(pg(o,"ast"))],["Minutos",f1(pg(o,"min"))],["Tiro de campo",pc(o.tcp)],["Triples",`${pc(o.t3p)}`],["Libres",pc(o.tlp)],["Valoración",f1(pg(o,"val"))]];
+ const li=a=>a.length?a.map(x=>`<li>${x}</li>`).join(""):`<li class="mute">${o.ok?"Nada que se despegue del promedio.":"Necesita más partidos para comparar."}</li>`;
+ const log=S.filter(r=>r.jugador==sel).map(r=>{const g=G.find(x=>x.id==r.partido)||{};return`<tr><td>${esc(g.rival||r.partido)}</td><td>${r.min}</td><td>${r.pts}</td><td>${r.dobles_a}/${r.dobles_i}</td><td>${r.triples_a}/${r.triples_i}</td><td>${r.libres_a}/${r.libres_i}</td><td>${r.reb_of+r.reb_def}</td><td>${r.ast}</td><td>${r.rec}</td><td>${r.perd}</td><td>${r.val}</td></tr>`}).join("");
+ $("#ficha").innerHTML=`<div class="ficha"><div>
+  <div style="display:flex;gap:18px;align-items:flex-end"><div class="num dorsal">${esc(p.num||"–")}</div><div><h2 style="margin:0">${esc(p.nombre)}</h2><span class="mute">${esc(p.pos||"")} · ${o.g} partidos${p.activo?"":" · se bajó del equipo"}</span></div></div>
+  <div class="stats">${box.map(([l,v])=>`<div><span class="mute">${l}</span><div class="num">${v}</div></div>`).join("")}</div>
+  <p class="mute" style="margin-top:-8px">Promedios por partido. Porcentajes sobre el total del torneo.</p>
+  <div class="grid2"><div class="card"><span class="tag tg">Virtudes</span><ul>${li(ins.good)}</ul></div><div class="card"><span class="tag tb">Para mejorar</span><ul>${li(ins.bad)}</ul></div></div>
+ </div><div>${radar(sel)}</div></div>
+ <h3 style="margin:28px 0 8px">Partido a partido</h3>
+ <div class="scroll"><table><thead><tr><th>Rival</th><th>Min</th><th>Pts</th><th>2P</th><th>3P</th><th>TL</th><th>Reb</th><th>Ast</th><th>Rec</th><th>Pér</th><th>Val</th></tr></thead><tbody>${log||'<tr><td colspan="11" class="mute">Sin partidos cargados.</td></tr>'}</tbody></table></div>`;
+}
+$("#pChips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sel=b.dataset.p;players()});
+
+/* ---------- COMPARAR ---------- */
+const CM=[["Minutos","min","n",0],["Puntos","pts","n",1],["Rebotes","reb","n",1],["Reb. ofensivos","reb_of","n",1],["Asistencias","ast","n",1],["Recuperos","rec","n",1],["Tapas","tap_c","n",1],["Pérdidas","perd","n",-1],["Faltas cometidas","faltas_c","n",-1],["Faltas recibidas","faltas_r","n",1],["Valoración","val","n",1],
+ ["Tiro de campo %","tcp","p",1],["Dobles %","t2p","p",1],["Triples %","t3p","p",1],["Libres %","tlp","p",1],["Efectividad real","ts","p",1]];
+function compareInit(){const opts=P.map(p=>`<option value="${esc(p.nombre)}">${esc(p.nombre)}${p.activo?"":" (baja)"}</option>`).join("");
+ $("#cA").innerHTML=opts;$("#cB").innerHTML=opts;const act=P.filter(p=>agg[p.nombre].ok);
+ $("#cA").value=(act[0]||P[0])?.nombre||"";$("#cB").value=(act[1]||P[1]||P[0])?.nombre||"";compare()}
+function compare(){const A=agg[$("#cA").value],B=agg[$("#cB").value];if(!A||!B)return;
+ $("#cmp").innerHTML=`<div class="cmp"><div class="a"><h3>${esc(A.p.nombre)}</h3></div><div class="lab">${A.g} y ${B.g} partidos</div><div class="b"><h3>${esc(B.p.nombre)}</h3></div></div>`+CM.map(([l,k,t,b])=>{
+  if(cmode=="p20"&&k=="min")return"";
+  const v=o=>t=="p"?o[k]:cmode=="pg"?pg(o,k):p20(o,k);const a=v(A),c=v(B);const m=Math.max(a||0,c||0,t=="p"?1:0.0001);
+  const s=x=>t=="p"?pc(x):f1(x);const wa=b&&isFinite(a)&&isFinite(c)&&a*b>c*b,wb=b&&isFinite(a)&&isFinite(c)&&c*b>a*b;
+  return `<div class="cmp"><div class="a"><div class="bar${wa?" win":""}" style="width:${Math.max(14,(a||0)/m*100)}%">${s(a)}</div></div><div class="lab">${l}</div><div class="b"><div class="bar${wb?" win":""}" style="width:${Math.max(14,(c||0)/m*100)}%">${s(c)}</div></div></div>`}).join("")}
+$("#cA").addEventListener("change",compare);$("#cB").addEventListener("change",compare);
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{cmode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.setAttribute("aria-pressed",x==b));compare()}));
+
+/* ---------- LÍDERES ---------- */
+function leaders(){const pool=Object.values(agg).filter(o=>o.ok);
+ const cats=[["Puntos","pts","n",1],["Rebotes","reb","n",1],["Rebotes ofensivos","reb_of","n",1],["Asistencias","ast","n",1],["Recuperos","rec","n",1],["Tapas","tap_c","n",1],["Faltas recibidas","faltas_r","n",1],["Valoración","val","n",1],["Menos pérdidas","perd","n",-1],
+  ["Tiro de campo %","tcp","p",1,o=>o.tci>=15],["Triples %","t3p","p",1,o=>o.triples_i>=10],["Libres %","tlp","p",1,o=>o.libres_i>=8]];
+ $("#lead").innerHTML=cats.map(([l,k,t,b,q])=>{const v=o=>t=="p"?o[k]:lmode=="pg"?pg(o,k):p20(o,k);
+  const list=pool.filter(o=>!q||q(o)).map(o=>[o.p.nombre,v(o)]).filter(x=>isFinite(x[1])).sort((x,y)=>(y[1]-x[1])*b).slice(0,5);
+  return `<div class="card"><h3>${l}</h3><ol>${list.map(([nm,x])=>`<li><span>${esc(nm)}</span><span>${t=="p"?pc(x):f1(x)}</span></li>`).join("")||'<li class="mute">Sin datos suficientes</li>'}</ol></div>`}).join("")}
+document.querySelectorAll("[data-lmode]").forEach(b=>b.addEventListener("click",()=>{lmode=b.dataset.lmode;document.querySelectorAll("[data-lmode]").forEach(x=>x.setAttribute("aria-pressed",x==b));leaders()}));
+
+/* ---------- PARTIDOS ---------- */
+function games(){
+ $("#games").innerHTML=G.slice().reverse().map(g=>{const rows=S.filter(r=>r.partido==g.id).sort((a,b)=>b.pts-a.pts);const T=sum(rows);const miss=g.pf-T.pts;
+  return `<details class="game"><summary><span class="res" style="color:${g.win?"var(--or)":"var(--mute)"}">${g.pf}-${g.pc}</span><span><strong>${esc(g.rival)}</strong> <span class="mute">· ${esc(g.torneo)}${g.fase=="Playoffs"?" · <strong>Playoffs</strong>":""} · ${esc(g.cond=="L"?"Local":g.cond=="V"?"Visitante":g.cond)} · ${esc(g.fecha)}</span></span><span class="tag ${g.win?"tg":"tb"}" style="margin:0">${g.win?"Ganado":"Perdido"}</span></summary>
+  ${g.nota?`<p class="note">${esc(g.nota)}</p>`:""}${miss>0?`<p class="note">La planilla suma ${T.pts} puntos individuales, ${miss} menos que el resultado final.</p>`:""}
+  <div class="scroll"><table><thead><tr><th>Jugador</th><th>Min</th><th>Pts</th><th>2P</th><th>3P</th><th>TL</th><th>RO</th><th>RD</th><th>Ast</th><th>Rec</th><th>Pér</th><th>Tap</th><th>FC</th><th>FR</th><th>Val</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.jugador)}</td><td>${r.min}</td><td>${r.pts}</td><td>${r.dobles_a}/${r.dobles_i}</td><td>${r.triples_a}/${r.triples_i}</td><td>${r.libres_a}/${r.libres_i}</td><td>${r.reb_of}</td><td>${r.reb_def}</td><td>${r.ast}</td><td>${r.rec}</td><td>${r.perd}</td><td>${r.tap_c}</td><td>${r.faltas_c}</td><td>${r.faltas_r}</td><td>${r.val}</td></tr>`).join("")}
+  <tr><td><strong>Equipo</strong></td><td>${T.min}</td><td><strong>${T.pts}</strong></td><td>${T.dobles_a}/${T.dobles_i}</td><td>${T.triples_a}/${T.triples_i}</td><td>${T.libres_a}/${T.libres_i}</td><td>${T.reb_of}</td><td>${T.reb_def}</td><td>${T.ast}</td><td>${T.rec}</td><td>${T.perd}</td><td>${T.tap_c}</td><td>${T.faltas_c}</td><td>${T.faltas_r}</td><td>${T.val}</td></tr>${(r=>r?`<tr class="mute"><td>Rival</td><td></td><td>${g.pc}</td><td>${r.dobles_a}/${r.dobles_i}</td><td>${r.triples_a}/${r.triples_i}</td><td>${r.libres_a}/${r.libres_i}</td><td>${r.reb_of}</td><td>${r.reb_def}</td><td>${r.ast}</td><td>${r.rec}</td><td>${r.perd}</td><td>${r.tap_c}</td><td>${r.faltas_c}</td><td></td><td></td></tr>`:"")(RV.find(x=>x.partido==g.id))}</tbody></table></div></details>`}).join("")||'<p class="mute">Todavía no hay partidos cargados.</p>'}
+
+/* ---------- RUTEO ---------- */
+var VIEWS=["equipo","rivales","jugadores","comparar","lideres","partidos"];
+function route(){if(!G.length)return;const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:"equipo";
+ VIEWS.forEach(x=>$("#v-"+x).hidden=x!=v);document.querySelectorAll("#nav a").forEach(a=>a.getAttribute("href")=="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))}
+addEventListener("hashchange",route);
+load();
+}
+</script>
+</body>
+</html>
