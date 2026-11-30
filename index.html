@@ -196,18 +196,22 @@ header button[aria-pressed=true]{background:#fff;color:#0c2530;border-color:#fff
 </div></footer>
 
 <script>
-{
 /* ======= CONFIG: pegá acá los links CSV publicados de tu Google Sheet ======= */
-const CONFIG={
+var CONFIG={
   equipo:"UNL Básquet",
-  logo:"logo.png",   // subí logo.png al repo junto al index.html
-  partidos:"https://docs.google.com/spreadsheets/d/e/2PACX-1vS1Xn6jFE4MvMyuu67tNOPj5kucz6Cyib3yyZRAfQbtas1r_vIrLfnEbsWLzqcqlHu6HXVMHTlC1llc/pub?gid=1159107917&single=true&output=csv",
-  estadisticas:"https://docs.google.com/spreadsheets/d/e/2PACX-1vS1Xn6jFE4MvMyuu67tNOPj5kucz6Cyib3yyZRAfQbtas1r_vIrLfnEbsWLzqcqlHu6HXVMHTlC1llc/pub?gid=633782293&single=true&output=csv
-",
-  jugadores:"https://docs.google.com/spreadsheets/d/e/2PACX-1vS1Xn6jFE4MvMyuu67tNOPj5kucz6Cyib3yyZRAfQbtas1r_vIrLfnEbsWLzqcqlHu6HXVMHTlC1llc/pub?gid=1658536178&single=true&output=csv",
-  rivales:"https://docs.google.com/spreadsheets/d/e/2PACX-1vS1Xn6jFE4MvMyuu67tNOPj5kucz6Cyib3yyZRAfQbtas1r_vIrLfnEbsWLzqcqlHu6HXVMHTlC1llc/pub?gid=1168899079&single=true&output=csv",
-  liga:"https://docs.google.com/spreadsheets/d/e/2PACX-1vS1Xn6jFE4MvMyuu67tNOPj5kucz6Cyib3yyZRAfQbtas1r_vIrLfnEbsWLzqcqlHu6HXVMHTlC1llc/pub?gid=773439868&single=true&output=csv"
+  logo:"logo.png",   // dejalo así: el logo ya viene incluido
+  sheet:"https://docs.google.com/spreadsheets/d/1GQXmPYVyih04LpE6dg03qn6mYjplKLQebl491nVFyaQ/edit?usp=sharing",          // link para compartir del Google Sheet (con "cualquier persona con el enlace")
+  // Opcional, solo si no usás "sheet": links CSV publicados de cada pestaña
+  partidos:"",
+  estadisticas:"",
+  jugadores:"",
+  rivales:"",
+  liga:""
 };
+</script>
+<script>
+{
+
 const SAMPLE={partidos:`partido,fecha,temporada,torneo,fase,rival,condicion,pts_favor,pts_contra,notas
 1,2026-03-05,2026,Apertura,Regular,Unión,L,91,79,
 2,2026-03-14,2026,Apertura,Regular,Colón,V,79,86,
@@ -454,12 +458,17 @@ let G0=[],S0=[],P0=[],RV0=[],LG0=[],G=[],S=[],P=[],RV=[],LG=[],F={t:null,f:"*"},
 
 async function load(){
  const get=async(u,k)=>{if(!u)throw 0;const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw 0;return r.text()};
- let t;const opt=u=>get(u).catch(()=>"");
- try{t=await Promise.all([get(CONFIG.partidos),get(CONFIG.estadisticas),opt(CONFIG.jugadores),opt(CONFIG.rivales),opt(CONFIG.liga)]);}
+ const id=((CONFIG.sheet||"").match(/\/d\/([\w-]{20,})/)||[])[1];
+ const NEED={partidos:["pts_favor"],estadisticas:["jugador","min"],jugadores:["jugador","numero"],rivales:["reb_def","dobles_a"],liga:["equipo"]};
+ const src=k=>id?`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=${k}`:CONFIG[k];
+ const check=(k,txt)=>{const h=parseCSV(txt.split("\n")[0]+"\n");const keys=h.length?Object.keys(h[0]):txt.split("\n")[0].split(",").map(norm);return NEED[k].every(c=>keys.includes(c))&&!(k=="rivales"&&keys.includes("jugador"))?txt:""};
+ const getT=async k=>{const x=await get(src(k));const ok=check(k,x);if(!ok&&(k=="partidos"||k=="estadisticas"))throw 0;return ok};
+ let t;const opt=k=>getT(k).catch(()=>"");
+ try{t=await Promise.all([getT("partidos"),getT("estadisticas"),opt("jugadores"),opt("rivales"),opt("liga")]);}
  catch(e){sample=true;t=[SAMPLE.partidos,SAMPLE.estadisticas,SAMPLE.jugadores,SAMPLE.rivales,SAMPLE.liga]}
  const pr=x=>x&&x.trim()?parseCSV(x):[];
  const cap=x=>{x=String(x||"").trim();return x?x[0].toUpperCase()+x.slice(1).toLowerCase():"Torneo"};
- G0=parseCSV(t[0]).map(g=>({id:g.partido,fecha:g.fecha,temp:String(g.temporada||(g.fecha||"").slice(0,4)||"").trim(),torneo:cap(g.torneo),fase:/play/i.test(g.fase||"")?"Playoffs":"Regular",rival:g.rival,cond:g.condicion,pf:n(g.pts_favor),pc:n(g.pts_contra),nota:g.notas||""}));
+ G0=parseCSV(t[0]).map(g=>({id:g.partido,fecha:g.fecha,temp:String(g.temporada||((g.fecha||"").match(/(19|20)\d{2}/)||[""])[0]).trim(),torneo:cap(g.torneo),fase:/play/i.test(g.fase||"")?"Playoffs":"Regular",rival:g.rival,cond:/^l/i.test(g.condicion||"")?"L":/^v/i.test(g.condicion||"")?"V":(g.condicion||""),pf:n(g.pts_favor),pc:n(g.pts_contra),nota:g.notas||""}));
  G0.forEach(g=>g.win=g.pf>g.pc);
  S0=parseCSV(t[1]).map(r=>{const o={partido:r.partido,jugador:r.jugador};KEYS.forEach(k=>o[k]=n(r[k]));return o});
  P0=pr(t[2]).map(p=>({nombre:p.jugador,num:p.numero,pos:p.posicion,activo:!/^(no|n|0|false)$/i.test(p.activo||"si")}));
@@ -679,7 +688,8 @@ var VIEWS=["equipo","rivales","jugadores","comparar","lideres","partidos"];
 function route(){if(!G.length)return;const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:"equipo";
  VIEWS.forEach(x=>$("#v-"+x).hidden=x!=v);document.querySelectorAll("#nav a").forEach(a=>a.getAttribute("href")=="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))}
 addEventListener("hashchange",route);
-load();
+if(typeof CONFIG=="undefined"){$("#src").textContent="Hay un error en el bloque CONFIG: revisá que cada link esté entre comillas y que cada línea termine con coma.";$("#src").style.background="#b3261e"}
+else load().catch(e=>{console.error(e);$("#src").textContent="Error al leer los datos: "+e.message;$("#src").style.background="#b3261e"});
 }
 </script>
 </body>
